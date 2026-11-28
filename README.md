@@ -1,7 +1,7 @@
 <div align="center">
 
-# 🌾 Optimalisasi Kapasitas Fiskal dan Moneter untuk Mendukung Ketahanan Pangan Inklusif di Sumatera
-**Optimizing Fiscal and Monetary Capacity to Support Inclusive Food Security in Sumatra (2021–2024)**
+# 🌾 Optimizing Fiscal capacity and Monetary to Support Inclusive Food Security in Sumatra
+**Efficiency & Productivity Analysis Across 10 Sumatran Provinces (2021–2024)**
 
 [![R](https://img.shields.io/badge/Language-R_4.x-276DC3?style=for-the-badge&logo=r&logoColor=white)](https://www.r-project.org/)
 [![R Markdown](https://img.shields.io/badge/Workflow-R_Markdown-165CAA?style=for-the-badge&logo=markdown&logoColor=white)](https://rmarkdown.rstudio.com/)
@@ -10,59 +10,59 @@
 
 ---
 
-**Disusun oleh / Compiled by:** **Qorinul Huda**  
-**Cakupan / Scope:** 10 Provinsi di Pulau Sumatera (`2021–2024`)
+**Compiled by:** **Qorinul Huda**  
+**Scope:** 10 Provinces in Sumatra (`2021–2024`)
 
 </div>
 
 ---
 
-## 📌 Pendahuluan & Ringkasan Penelitian (*Introduction & Overview*)
+## 📌 Introduction & Research Overview
 
-Ketahanan pangan inklusif merupakan isu strategis dalam pembangunan nasional, terutama di tengah dinamika ekonomi global dan tantangan distribusi pangan antarwilayah. Penelitian ini menganalisis **efisiensi dan produktivitas kapasitas fiskal serta moneter** dalam mendukung ketahanan pangan inklusif di **10 provinsi di Pulau Sumatera** selama periode **2021–2024**.
+Inclusive food security is a strategic issue for national development, particularly amid global economic dynamics and challenges in food distribution. This study aims to analyze the efficiency and productivity of fiscal and monetary capacity in supporting inclusive food security across **ten provinces in Sumatra** during the **2021–2024** period.
 
-Dengan mengintegrasikan **pendekatan deskriptif multivariat**, **Data Envelopment Analysis (DEA)**, dan **Malmquist Productivity Index (MPI)**, repositori ini mengevaluasi bagaimana alokasi dana transfer daerah dan stabilitas harga ditransformasikan menjadi kinerja sektor pertanian dan kesejahteraan petani, sekaligus merumuskan arah penguatan tata kelola dan digitalisasi pertanian berkelanjutan.
+Combining a **descriptive multivariate approach**, **Data Envelopment Analysis (DEA)**, and the **Malmquist Productivity Index (MPI)**, this repository provides the dataset and reproducible R Markdown workflow used to evaluate how fiscal transfers and price stability translate into agricultural and food security outcomes, and to formulate recommendations for stronger governance efficiency and agricultural digitalization.
 
 ---
 
-## 📊 Variabel Input & Output Model (*DEA & MPI Specification*)
+## 📊 Model Variables (*DEA & MPI Specification*)
 
-| Kategori | Indikator / Variabel | Keterangan |
+| Role | Indicator / Variable | Description |
 | :--- | :--- | :--- |
-| **Input Fiskal** | Dana Bagi Hasil (**DBH**) | Transfer ke daerah berdasarkan potensi sumber daya/penerimaan |
-| **Input Fiskal** | Dana Alokasi Umum (**DAU**) | Transfer pemerataan kemampuan keuangan antarprovinsi |
-| **Input Fiskal** | Dana Alokasi Khusus (**DAK**) | Pendanaan kegiatan fisik/nonfisik prioritas daerah |
-| **Input Moneter** | **Inflasi** | Representasi stabilitas harga dan tekanan biaya produksi/konsumsi |
-| **Output** | **PDRB Sektor Pertanian** | Nilai tambah ekonomi sektor pertanian daerah |
-| **Output** | Nilai Tukar Petani (**NTP**) | Indikator daya beli dan kesejahteraan petani |
-| **Output** | Indeks Ketahanan Pangan (**IKP**) | Capaian ketersediaan, keterjangkauan, dan pemanfaatan pangan |
-| **Output** | **Produksi Padi** | Capaian fisik komoditas pangan pokok utama |
+| **Fiscal Input** | Revenue Sharing Funds (**DBH**) | Intergovernmental fiscal transfer based on resource/revenue sharing |
+| **Fiscal Input** | General Allocation Funds (**DAU**) | Equalization transfer supporting regional fiscal capacity |
+| **Fiscal Input** | Special Allocation Funds (**DAK**) | Targeted transfer for priority regional physical/non-physical programs |
+| **Monetary Input** | **Inflation** | Indicator of price stability and inflationary cost/consumption pressures |
+| **Output** | **Agricultural GRDP** | Regional economic value added from the agricultural sector |
+| **Output** | Farmers' Terms of Trade (**NTP**) | Indicator of farmers' purchasing power and welfare |
+| **Output** | Food Security Index (**IKP**) | Composite measure of food availability, access, and utilization |
+| **Output** | **Rice Production** | Physical output of the primary staple food crop |
 
 ---
 
-## 🔍 Temuan Utama (*Key Empirical Findings*)
+## 🔍 Key Empirical Findings
 
-* **Efisiensi Statis (DEA):** Rata-rata skor efisiensi mencapai **0,978** pada asumsi *Constant Returns to Scale* (**CRS**) dan **0,992** pada asumsi *Variable Returns to Scale* (**VRS**). Sebanyak **6 provinsi** telah beroperasi secara efisien, sementara **4 provinsi** lainnya masih berada pada tingkat suboptimal.
-* **Dinamika Produktivitas (MPI):** Pertumbuhan produktivitas total faktor selama 2021–2024 lebih banyak didorong oleh peningkatan **efisiensi teknis** (*technical efficiency change*) dibandingkan **kemajuan teknologi** (*technological change*).
-* **Implikasi Kebijakan:** Diperlukan penguatan tata kelola anggaran dan efektivitas belanja publik yang dibarengi akselerasi **digitalisasi pertanian** guna mewujudkan ketahanan pangan yang inklusif dan berkelanjutan di Sumatera.
+* **Static Efficiency (DEA):** Average efficiency scores reach **0.978** under Constant Returns to Scale (**CRS**) and **0.992** under Variable Returns to Scale (**VRS**), with **six provinces** operating efficiently and **four provinces** remaining suboptimal.
+* **Productivity Dynamics (MPI):** Productivity growth over 2021–2024 is driven more by improvements in **technical efficiency** than by **technological progress**.
+* **Policy Implications:** Strengthening governance efficiency and accelerating **agricultural digitalization** are critical to achieving sustainable and inclusive food security in Sumatra.
 
 ---
 
-## 📂 Struktur Repositori (*Repository Structure*)
+## 📂 Repository Structure
 
 ```text
-├── Dataset.xlsx                      # Dataset panel 10 provinsi di Sumatera (2021–2024)
-├── Fiskal Moneter Sumatera.Rmd       # Skrip R Markdown analisis deskriptif multivariat, DEA & MPI
-└── README.md                         # Dokumentasi repositori penelitian
+├── Dataset.xlsx                      # Panel dataset for 10 provinces in Sumatra (2021–2024)
+├── Fiskal Moneter Sumatera.Rmd       # R Markdown workflow for multivariate descriptive analysis, DEA & MPI
+└── README.md                         # Repository documentation
 ```[cite: 5]
 
 ---
 
-## 💻 Panduan Reproduksibilitas (*Quick Start & Reproducibility*)
+## 💻 Quick Start & Reproducibility
 
-### 1. Prasyarat Paket R
-Pastikan **R ($\ge 4.2.0$)** dan **RStudio** telah terpasang bersama paket pengolahan data, efisiensi DEA, dan indeks Malmquist:
+### 1. Prerequisites
+Ensure **R ($\ge 4.2.0$)** and **RStudio** are installed along with the required data processing, DEA, and Malmquist packages:
 
 ```r
-# Instalasi paket yang diperlukan jika belum tersedia
+# Install required packages if not already available
 install.packages(c("tidyverse", "readxl", "rmarkdown", "knitr", "Benchmarking", "deaR", "psych"))
