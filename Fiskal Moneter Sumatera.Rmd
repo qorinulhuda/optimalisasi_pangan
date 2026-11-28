@@ -1,0 +1,466 @@
+---
+title: "Fiskal Moneter Policy Sumatera"
+author: "Huda"
+date: "2025-09-08"
+output: html_document
+---
+
+```{r}
+library(readxl)
+Dataset <- read_excel("D:/Publikasi Ilmiah/Fiskal Moneter Sumatera/Dataset.xlsx", 
+    sheet = "Data")
+head(Dataset)
+
+
+
+# install dulu kalau belum
+# install.packages(c("readxl", "dplyr", "psych", "skimr"))
+
+library(readxl)
+library(dplyr)
+library(psych)
+library(skimr)
+
+# ==========================
+# 1. Import data Excel
+# ==========================
+# ganti "data.xlsx" dengan nama file kamu
+
+# Cek struktur data
+str(Dataset)
+
+# ==========================
+# 2. Statistik deskriptif dasar
+# ==========================
+# Ringkasan standar
+summary(Dataset)
+
+# Statistik deskriptif lebih lengkap (mean, sd, min, max, dll)
+describe(Dataset %>% select(DBH, DAU, DAK, INFLASI, PDRB_A, NTP, IKP, PRODUKSI_PADI))
+
+# ==========================
+# 3. Statistik per tahun
+# ==========================
+Dataset %>%
+  group_by(Tahun) %>%
+  summarise(across(c(DBH, DAU, DAK, INFLASI, PDRB_A, NTP, IKP, PRODUKSI_PADI),
+                   list(mean = mean, sd = sd, min = min, max = max), na.rm = TRUE))
+
+# ==========================
+# 4. Statistik per provinsi
+# ==========================
+Dataset %>%
+  group_by(Provinsi) %>%
+  summarise(across(c(DBH, DAU, DAK, INFLASI, PDRB_A, NTP, IKP, PRODUKSI_PADI),
+                   list(mean = mean, sd = sd), na.rm = TRUE))
+
+# ==========================
+# 5. Ringkasan cepat dengan skimr
+# ==========================
+skim(Dataset)
+
+```
+
+```{r}
+library(dplyr)
+# Fungsi ringkasan
+# Fungsi ringkasan
+summary_five <- function(x) {
+  c(
+    Min = min(x, na.rm = TRUE),
+    Median = median(x, na.rm = TRUE),
+    Mean = mean(x, na.rm = TRUE),
+    Max = max(x, na.rm = TRUE),
+    SD = sd(x, na.rm = TRUE)
+  )
+}
+
+# Terapkan ke semua variabel numerik
+Ringkasan5 <- Dataset %>%
+  select(-Provinsi, -Tahun) %>%   # buang kolom non-numerik
+  summarise(across(everything(), summary_five))
+
+# Transpos supaya rapi
+Ringkasan5 <- as.data.frame(t(Ringkasan5))
+
+# Kasih nama kolom yang jelas
+colnames(Ringkasan5) <- c("Min", "Median", "Mean", "Max", "SD")
+
+# Tambahkan nama variabel di kolom pertama
+Ringkasan5 <- cbind(Variabel = rownames(Ringkasan5), Ringkasan5)
+Ringkasan5
+```
+
+```{r}
+library(tidyr)
+library(ggplot2)
+# Ubah data ke format long (semua variabel numerik)
+Data_long <- Dataset %>%
+  pivot_longer(cols = -c(Provinsi, Tahun), 
+               names_to = "Variabel", values_to = "Nilai")
+
+# --- 1. Diagram Batang (Total per Provinsi) dalam 1 kanvas ---
+ggplot(Data_long %>% group_by(Provinsi, Variabel) %>% summarise(Total = sum(Nilai, na.rm = TRUE)),
+       aes(x = reorder(Provinsi, Total), y = Total, fill = Provinsi)) +
+  geom_col(show.legend = FALSE) +
+  coord_flip() +
+  facet_wrap(~ Variabel, scales = "free") +
+  labs(title = "Total per Provinsi (2020–2024)", x = "Provinsi", y = "Total") +
+  theme_minimal()
+
+# --- 2. Diagram Garis (Perkembangan per Tahun) dalam 1 kanvas ---
+ggplot(Data_long %>% group_by(Tahun, Provinsi, Variabel) %>% summarise(Total = sum(Nilai, na.rm = TRUE)),
+       aes(x = Tahun, y = Total, color = Provinsi, group = Provinsi)) +
+  geom_line(size = 1) +
+  geom_point() +
+  facet_wrap(~ Variabel, scales = "free_y") +
+  labs(title = "Perkembangan per Tahun per Variabel", x = "Tahun", y = "Nilai") +
+  theme_minimal()
+```
+
+```{r}
+library(fmsb)
+# Daftar variabel
+variabel_list <- c("DBH", "DAU", "DAK", "INFLASI", "PDRB_A", "NTP", "IKP", "PRODUKSI_PADI")
+
+# Ambil daftar provinsi untuk legend
+provinsi_list <- unique(Dataset$Provinsi)
+warna <- rainbow(length(provinsi_list))
+
+# Atur layout (misal 3 baris x 3 kolom, 1 slot kosong buat legend)
+par(mfrow = c(3, 3), mar = c(1, 2, 2, 1))  
+
+# Loop radar chart
+for (var in variabel_list) {
+  
+  data_var <- Dataset %>%
+    select(Provinsi, Tahun, all_of(var)) %>%
+    pivot_wider(names_from = Tahun, values_from = all_of(var))
+  
+  data_radar <- rbind(
+    apply(data_var[,-1], 2, max, na.rm = TRUE),  
+    apply(data_var[,-1], 2, min, na.rm = TRUE),  
+    data_var[,-1]
+  )
+  
+  rownames(data_radar) <- c("Max", "Min", data_var$Provinsi)
+  
+  radarchart(data_radar,
+             axistype = 1,
+             pcol = warna, 
+             plwd = 2,
+             plty = 1,
+             cglcol = "grey", cglty = 1, axislabcol = "grey", cglwd = 0.8,
+             vlcex = 0.7,
+             title = var)
+}
+
+# Panel terakhir untuk legend
+plot.new()
+legend("center", legend = provinsi_list, col = warna, lty = 1, lwd = 2, cex = 0.8, ncol = 2)
+
+# Reset layout
+par(mfrow = c(1,1))
+```
+
+```{r}
+# Hitung rata-rata per variabel per provinsi
+Rata2Provinsi <- Dataset %>%
+  group_by(Provinsi) %>%
+  summarise(across(
+    .cols = -c(Tahun),   # semua variabel kecuali Tahun
+    .fns = ~mean(.x, na.rm = TRUE),
+    .names = "Rata2_{.col}"
+  ))
+
+# Lihat hasil
+print(Rata2Provinsi)
+```
+
+#DEA
+```{r}
+library(readxl)
+D2022 <- read_excel("D:/Publikasi Ilmiah/Fiskal Moneter Sumatera/Dataset.xlsx", 
+    sheet = "2024")
+
+# Install & load package bila belum ada
+# install.packages("deaR")
+library(deaR)
+library(ggplot2)
+library(dplyr)
+
+# Tentukan input dan output
+inputs <- c(2,3,4,5)   # DBH, DAU, DAK, INFLASI
+outputs <- c(6,7,8,9)  # PDRB_A, NTP, IKP, PRODUKSI_PADI
+
+# Konversi ke format deaR
+dea_data <- read_data(D2022,
+                      dmus = 1,    # kolom DMU (Provinsi)
+                      ni = length(inputs),
+                      no = length(outputs),
+                      inputs = inputs,
+                      outputs = outputs)
+
+# Jalankan DEA (model CCR, asumsi CRS)
+result_ccr <- model_basic(dea_data,
+                          orientation = "io",
+                          rts = "vrs")
+
+# Lihat efisiensi
+eff <- efficiencies(result_ccr)
+eff_table <- data.frame(Provinsi=D2022$Provinsi,Efisiensi = eff)
+print(eff_table)
+
+#Ranking efisiensi
+ggplot(eff_table, aes(x = reorder(Provinsi, Efisiensi), y = Efisiensi, fill = Efisiensi)) +
+  geom_col() +
+  coord_flip() +
+  scale_fill_gradient(low = "red", high = "green") +
+  labs(title = "Skor Efisiensi DEA per Provinsi (Model CCR)",
+       x = "Provinsi", y = "Efisiensi") +
+  theme_minimal()
+
+eff_table$Efisiensi <- round(eff_table$Efisiensi, 2)
+```
+
+
+```{r}
+# install.packages("tidyverse") # jika belum ada
+library(tidyverse)
+
+# Data
+df <- tribble(
+  ~Tahun, ~CRS,       ~VRS,
+  2021,   0.9821232,  0.989753,
+  2022,   0.98577,    0.99814,
+  2023,   1.00000,    1.00000,
+  2024,   0.943476,   0.984604
+)
+
+# Ubah ke format long
+df_long <- df |>
+  pivot_longer(cols = c(CRS, VRS), names_to = "Model", values_to = "Efisiensi")
+
+# Plot dengan label
+ggplot(df_long, aes(x = Tahun, y = Efisiensi, color = Model)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 3) +
+  geom_text(aes(label = round(Efisiensi, 3)), 
+            vjust = -0.8, size = 3.5, show.legend = FALSE) +
+  scale_y_continuous(limits = c(0.90, 1.00)) +
+  scale_x_continuous(breaks = df$Tahun) +
+  labs(title = "Tren Efisiensi DEA: CRS vs VRS",
+       x = "Tahun",
+       y = "Nilai Efisiensi",
+       color = "Model") +
+  theme_minimal(base_size = 13)
+
+```
+
+```{r}
+# Persiapkan data DEA untuk MPI
+
+library(deaR)
+library(dplyr)
+mpi_data <- read_data(Dataset,
+                      ni = 4,               # jumlah input (DBH, DAU, DAK, INFLASI)
+                      no = 4,               # jumlah output (PDRB_A, NTP, IKP, PRODUKSI_PA)
+                      dmus = 1,             # kolom provinsi
+                      inputs = 3:6,         # kolom input
+                      outputs = 7:10,       # kolom output
+                      time = 2)             # kolom tahun (time series)
+
+# Hitung Malmquist Productivity Index (MPI)
+mpi_result <- malmquist(mpi_data, orientation = "input", rts = "crs")
+
+# Lihat hasil
+mpi_result$MPI             # Total TFPCH
+mpi_result$EFFCH           # Efficiency Change
+mpi_result$TECHCH          # Technical Change
+mpi_result$PECH            # Pure Efficiency Change
+mpi_result$SECH            # Scale Efficiency Change
+
+# Gabungkan ke dataframe original
+mpi_df <- cbind(df, 
+                EFFCH = mpi_result$EFFCH,
+                TECHCH = mpi_result$TECHCH,
+                PECH = mpi_result$PECH,
+                SECH = mpi_result$SECH,
+                TFPCH = mpi_result$MPI)
+```
+
+
+## MPI
+```{r}
+# Load
+library(Benchmarking)
+
+# Data input (tenaga kerja) dan output (produksi)
+input <- matrix(c(10, 12,   # Tahun 1 (dua perusahaan)
+                  11, 13),  # Tahun 2
+                ncol = 1, byrow = TRUE)
+
+output <- matrix(c(20, 25,  # Tahun 1
+                   24, 30), # Tahun 2
+                 ncol = 1, byrow = TRUE)
+
+# ID perusahaan (dua DMU)
+id <- c(1, 2, 1, 2)
+
+# Periode waktu (t=1, t=2)
+time <- c(1, 1, 2, 2)
+
+# Hitung Malmquist Index
+res <- malmquist(x = input, y = output, id = id, time = time)
+
+# Lihat hasil
+print(res)
+
+```
+
+
+```{r}
+# Pastikan paket terpasang
+if(!require(lpSolve)) install.packages("lpSolve")
+if(!require(dplyr)) install.packages("dplyr")
+
+library(lpSolve)
+library(dplyr)
+
+# --- INPUT: ganti sesuai data Anda ---
+# D2022 : data.frame dengan kolom Provinsi + variabel input/output
+# contoh: kolom 1 = Provinsi, inputs = kolom 2:5, outputs = kolom 6:9
+DMU_names <- as.character(D2022$Provinsi)
+X <- as.matrix(D2022[, 2:5])   # matrix inputs (rows = DMU, cols = input)
+Y <- as.matrix(D2022[, 6:9])   # matrix outputs (rows = DMU, cols = output)
+
+n_dmu <- nrow(X)
+n_in <- ncol(X)
+n_out <- ncol(Y)
+
+# Transpose jadi bentuk yang dipakai di formulasi (inputs k x j)
+# Kita akan gunakan X_t[k,j] = X[j,k] in notation below; but lp built with rows per constraint.
+X_t <- t(X)   # dims: n_in x n_dmu
+Y_t <- t(Y)   # dims: n_out x n_dmu
+
+# Fungsi untuk solve input-oriented radial projection (min theta)
+dea_input_targets <- function(i, X_t, Y_t, rts = c("crs","vrs")){
+  rts <- match.arg(rts)
+  n_dmu <- ncol(X_t)
+  # Variabel: theta (posisi 1), lalu lambda_1..lambda_n (pos 2..n+1)
+  obj <- c(1, rep(0, n_dmu))  # minimize theta
+  
+  # Constraints
+  const_mat <- NULL
+  const_dir <- c()
+  const_rhs <- c()
+  
+  # Input constraints: sum_j X_kj * lambda_j - theta * X_ki <= 0
+  for(k in 1:nrow(X_t)){
+    rowvec <- c(- X_t[k, i], X_t[k, ])   # theta coeff = -X_ki, lambdas = X_kj
+    const_mat <- rbind(const_mat, rowvec)
+    const_dir <- c(const_dir, "<=")
+    const_rhs <- c(const_rhs, 0)
+  }
+  
+  # Output constraints: sum_j Y_rj * lambda_j >= Y_ri
+  for(r in 1:nrow(Y_t)){
+    rowvec <- c(0, Y_t[r, ])   # theta coeff 0
+    const_mat <- rbind(const_mat, rowvec)
+    const_dir <- c(const_dir, ">=")
+    const_rhs <- c(const_rhs, Y_t[r, i])
+  }
+  
+  # VRS constraint if requested: sum_j lambda_j = 1
+  if(rts == "vrs"){
+    rowvec <- c(0, rep(1, n_dmu))
+    const_mat <- rbind(const_mat, rowvec)
+    const_dir <- c(const_dir, "=")
+    const_rhs <- c(const_rhs, 1)
+  }
+  
+  # bounds: theta >= 0; lambdas >= 0
+  lower <- rep(0, 1 + n_dmu)
+  upper <- rep(Inf, 1 + n_dmu)
+  
+  lpres <- lp(direction = "min",
+              objective.in = obj,
+              const.mat = const_mat,
+              const.dir = const_dir,
+              const.rhs = const_rhs,
+              transpose.constraints = FALSE,
+              all.int = FALSE,
+              compute.sens = FALSE,
+              lower = lower,
+              upper = upper)
+  
+  if(lpres$status != 0){
+    warning(paste("LP tidak optimal untuk DMU", i, "status:", lpres$status))
+    return(list(status = lpres$status))
+  }
+  
+  sol <- lpres$solution
+  theta <- sol[1]
+  lambda <- sol[-1]
+  
+  # Target input (radial): theta * x0
+  x0 <- X_t[, i]
+  y0 <- Y_t[, i]
+  x_target <- theta * x0
+  # lambdas dapat juga dipakai untuk menghitung peer combination:
+  x_peer <- X_t %*% lambda
+  y_peer <- Y_t %*% lambda
+  
+  # Untuk mengetahui slack (non-radial), kita bisa bandingkan x_peer vs x_target, y_peer vs y0
+  slack_input <- as.vector(x_peer - x_target)    # jika negatif -> ada slack reduksi tambahan
+  slack_output <- as.vector(y_peer - y0)         # berapa output peer melebihi Y0 (>=0)
+  
+  list(status = 0,
+       theta = theta,
+       lambda = lambda,
+       x_target = as.vector(x_target),
+       y_peer = as.vector(y_peer),
+       x_peer = as.vector(x_peer),
+       slack_input = slack_input,
+       slack_output = slack_output)
+}
+
+# Fungsi wrapper untuk semua DMU, untuk rts = "crs" atau "vrs"
+compute_all_input_targets <- function(X_t, Y_t, rts = "vrs"){
+  n <- ncol(X_t)
+  out_list <- vector("list", n)
+  for(i in 1:n){
+    out_list[[i]] <- dea_input_targets(i, X_t, Y_t, rts = rts)
+  }
+  out_list
+}
+
+# --- Eksekusi: hitung untuk VRS (ubah ke "crs" bila mau CCR) ---
+targets_vrs <- compute_all_input_targets(X_t, Y_t, rts = "vrs")
+
+# Ringkasan output dalam tabel
+summaries <- lapply(1:n_dmu, function(i){
+  t <- targets_vrs[[i]]
+  if(t$status != 0) return(data.frame(Provinsi = DMU_names[i], Efisiensi = NA))
+  x0 <- X[i, ]
+  x_tgt <- t$x_target
+  pct_reduction <- 100 * (1 - x_tgt / x0)    # persen pengurangan yang diperlukan input-wise
+  data.frame(Provinsi = DMU_names[i],
+             Efisiensi = round(t$theta, 4),
+             # gabungkan target per input sebagai string untuk ringkasan
+             Target_Input = paste(round(x_tgt,4), collapse = "; "),
+             Current_Input = paste(round(x0,4), collapse = "; "),
+             Pct_Reduction_byInput = paste(round(pct_reduction,2), collapse = "%; "),
+             stringsAsFactors = FALSE)
+})
+summary_table <- bind_rows(summaries)
+
+# Tampilkan
+print(summary_table)
+
+# Simpan results lebih detail bila perlu
+# Contoh mengakses target input DMU ke-3:
+# targets_vrs[[3]]$x_target
+
+```
+
